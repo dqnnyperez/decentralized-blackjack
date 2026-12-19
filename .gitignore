@@ -1,0 +1,19 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local logs, backups, and operating-system files
+*.log
+*.backup
+.DS_Store
+
+# Local editor tooling
+.github/modernize/.runtime/
+
+# Private account credentials and signing keys
+mp10/configs/priv*.json
+.env
+.env.*

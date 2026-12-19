@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BlockChain – Player Portal – CS 340</title>
+<link rel="icon" href="data:,">
+<style>
+  label { display: flex; }
+  label > span { width: 8em; }
+  .pending { background-color: #ff02; }
+  .rejected { background-color: #f002; }
+  .accepted { background-color: #0f02; }
+  table { border-collapse: collapse; }
+  th,td { padding: 0.5ex 1ex; }
+  td:nth-child(3), td:nth-child(5) { font-family: monospace; }
+</style>
+<script>
+
+async function sendtickets(form) {
+  const fd = new FormData(form);
+  const data = Object.fromEntries(fd.entries())
+  data['n'] = Number(data['n'])
+  if (!(data['n'] >= 1 && data['n'] <= 5)) { console.warn("Missing ticket count"); form.querySelector('[name=n]').focus(); return }
+  if (!(data['dst'])) { console.warn("Missing recipient"); form.querySelector('[name=dst]').focus(); return }
+  if (!(data['memo'])) { console.warn("Missing memo"); form.querySelector('[name=memo]').focus(); return }
+
+  const tr = document.getElementById('log').insertRow(0)
+  tr.setAttribute('class','pending')
+  tr.insertCell().append('...')
+  tr.insertCell().append(new Date().toLocaleTimeString())
+  tr.insertCell().append(data.dst)
+  tr.insertCell().append(data.n)
+  tr.insertCell().append(data.memo)
+  form.querySelector('[name=memo]').value = ''
+  form.querySelector('[name=dst]').value = ''
+  form.querySelector('[name=n]').focus()
+  const resp = await fetch("/transfer", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+  })
+  tr.setAttribute('class',resp.ok ? 'accepted' : 'rejected')
+  tr.firstElementChild.innerHTML = ''
+  const got = await resp.json()
+  console.log(got)
+  if ('error' in got) {
+    tr.firstElementChild.append(got.error)
+  } else {
+    tr.firstElementChild.append(got.text)
+    const tr2 = document.createElement('tr')
+    const td = tr2.insertCell()
+    td.colSpan = 5
+    td.append('Block: ')
+    td.append(document.createElement('input'))
+    td.lastElementChild.disabled = true
+    td.lastElementChild.value = got.block
+    td.lastElementChild.style.width = got.block.length+'ch'
+    
+    tr.insertAdjacentElement('afterend', tr2)
+  }
+}
+
+async function ping() {
+  const resp = await fetch("/balances")
+  const data = await resp.json()
+  document.getElementById('balance').innerHTML = 'nobody' in data ? data['nobody'] : 20
+}
+
+var pinger = setInterval(ping, 5*1000) // every 5 seconds
+
+</script>
+</head>
+<body>
+<p>You are logged in as <strong id="user">nobody</strong> and can use this window to send tickets from that account.</p>
+<p>Your current balance is <strong id="balance">???</strong> tickets.</p>
+<form action="javascript:;" onsubmit="sendtickets(this)">
+<label><span>Tickets to send:</span> <input type="number" min="1" max="5" step="1" name="n"></label>
+<label><span>Recipient:</span> <input type="text" list="booths" name="dst"></label>
+<label><span>Memo:</span> <input type="text" name="memo"></label>
+<input type="submit" value="Send tickets">
+</form>
+<datalist id="booths">nobooths</datalist>
+<table>
+  <thead><th>Status</th><th>When</th><th>To</th><th>n</th><th>Memo</th></thead>
+  <tbody id="log"></tbody>
+</table>
+</body>
+</html>

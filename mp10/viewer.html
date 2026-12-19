@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Bockchain viewer – CS 340</title>
+    <link rel="icon" href="data:,">
+    <script>
+const rh = '30791614295234051711832508548800469788824342480481074093233550318061354680202';
+
+function chainlayout(chain) {
+  // clean up
+  for(let h in chain) {
+    chain[h] = chain[h].change;
+    chain[h].hash = h;
+    chain[h].kids = [];
+  }
+  chain[rh] = {old:null, hash:rh, kids:[], depth:0};
+  console.debug(chain)
+  
+  // link nodes based on hashes
+  for(let h in chain) {
+    if (h != rh) {
+      chain[h].parent = chain[chain[h].old];
+      chain[chain[h].old].kids.push(chain[h]);
+    }
+  }
+  
+  // propogate depths and find leaves
+  const q = [chain[rh]];
+  const leaf = [];
+  while (q.length > 0) {
+    const n = q.pop();
+    for(let k of n.kids) {
+      k.depth = n.depth + 1;
+      if (k.kids.length) q.push(k);
+      else leaf.push(k);
+    }
+  }
+  
+  // sort leaves by depth (with hash-based tie-breaking), deepest first
+  leaf.sort((a,b) => {
+    if (a.depth > b.depth) return -1;
+    if (b.depth != a.depth) return 1;
+    if (BigInt(a.hash) < BigInt(b.hash)) return -1;
+    return 1;
+  })
+  
+  console.log(leaf)
+  
+  // find node of greatest depth for each node and branch point of each leaf
+  for(let n of leaf) {
+    let p = n
+    while(p && !p.hasOwnProperty('leaf')) {
+      p.leaf = n;
+      n.branch = p;
+      p = p.parent;
+    }
+  }
+  
+  // depths are y coordinates; for x, allocate non-overlapping from deepest leaf
+  used = []; // used[x] is a bigint masks
+  for(let n of leaf) {
+    mask = (2n << BigInt(n.depth)) - (1n << BigInt(n.branch.depth));
+    for(let x=0; x<used.length; x+=1) {
+      if ((used[x] & mask) == 0) {
+        n.x = x;
+        used[x] |= mask;
+        break;
+      }
+    }
+    if (!n.hasOwnProperty('x')) {
+      n.x = used.length;
+      used.push(mask);
+    }
+  }
+  
+  // now y is node.depth
+  // now x is node.leaf.x
+  return chain
+}
+
+async function show(annotated_chain) {
+  console.log('arg',annotated_chain)
+  while (document.body.lastChild) document.body.lastChild.remove()
+  
+  document.body.append(await fetch('/balances').then(resp=>resp.text()))
+  
+  for(let h in annotated_chain) {
+    const b = annotated_chain[h];
+    console.log(h,b)
+    const div = document.createElement('div')
+    div.title = h
+    div.classList.add('block')
+    if (h == rh) {
+      div.append('start state')
+    } else {
+      div.append(b.n)
+      div.append(' from ')
+      div.append(b.src)
+      div.append(' to ')
+      div.append(b.dst)
+      div.append(document.createElement('br'))
+      div.append(b.memo)
+    }
+    div.style.left = (b.leaf.x * 21 + 0.5) + 'em'
+    div.style.top = ((annotated_chain[rh].leaf.depth - b.depth) * 3.5 + 3.5) + 'em'
+    document.body.append(div)
+  }
+}
+
+window.addEventListener('load', async evt => {
+  try {
+    let resp = await fetch('/chain');
+    if (!resp.ok) { alert("Unable to load /chain"); console.debug(resp); return; }
+    let data = await resp.json();
+    show(chainlayout(data));
+  } catch (error) {
+    alert("Unable to load and display /chain");
+    throw error;
+  }
+})
+    </script>
+    <style>
+.block {
+  position: absolute;
+  width: 20em;
+  height: 2.8em;
+  overflow: scroll;
+  border: thin solid black;
+  font-family: sans-serif;
+  padding: 2pt; 
+}
+    </style>
+  </head>
+  <body></body>
+</html>

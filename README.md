@@ -49,7 +49,7 @@ The two browser interfaces may be opened as tabs in the same browser. The blockc
 | `mp10/viewer.html` | Blockchain viewer |
 | `mp10/configs/pub.json` | Known accounts, public keys, and peer addresses |
 | `mp10/configs/priv_user*.json` | Local test account credentials, private keys, and agent ports |
-| `mp10/test_blockchain.py` | MP10 blockchain tests |
+| `mp10/test_blockchain.py` (local only) | MP10 blockchain tests; excluded from the public upload because the fixtures contain private signing keys |
 | `mp10/README-bc_agent.md` | Original course-provided agent instructions |
 
 The existing `game.py.backup` and `game.log` files are not needed to start the application.
@@ -248,7 +248,9 @@ The blockchain records ticket transfers; it does not execute the blackjack rules
 
 ## Testing and demonstration
 
-Run the included MP10 tests from the project root after activating the environment:
+The MP10 test file is retained locally and excluded from the public upload because it contains private signing-key fixtures. To run the tests in a fresh clone, first obtain `test_blockchain.py` from your course materials and place it in `mp10/`.
+
+Run the locally available MP10 tests from the project root after activating the environment:
 
 ```bash
 cd mp10
